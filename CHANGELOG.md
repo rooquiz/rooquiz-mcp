@@ -5,6 +5,24 @@ version the bridge reports during a tokenless handshake comes from `bin/introspe
 which mirrors what `https://payload.rooquiz.com/api/mcp` answers `initialize` with and moves
 on its own schedule — see `scripts/snapshot-tools.mjs`.
 
+## Unreleased
+
+### Changed
+
+- **No snapshot change.** rooquiz-payload `main` (`30f64ce7`) serves the same 42 tools with
+  the same schemas and instructions as `c0b954f3`, and rooquiz-skills has nothing new since
+  `a5d8548`. These change tool behavior only:
+  - Every tool request is pinned to the team the token is bound to; a team id sent by the
+    client is ignored.
+  - `update_form`, `duplicate_form`, `update_form_settings`, `delete_form`, `restore_form`,
+    the translation tools and the lead tools answer not-found for a resource that belongs to
+    another team, even one the user is also a member of.
+  - `create_form_from_template` keeps a Pro-only library theme when a free team uses the
+    template. The public page shows the default look until the team upgrades.
+  - `invite_member` can invite an email that already has a RooQuiz account.
+  - `list_leads` sorts by latest activity (last submission, else creation), so leads that
+    never submitted no longer pin the top of the list.
+
 ## 1.5.1 — 2026-11-12
 
 ### Removed
