@@ -44,6 +44,13 @@ and Smithery pass equity, so those two deserve the earliest manual nudge. The we
 
 ## Status
 
+**Re-checked 2026-11-16:**
+- Official MCP Registry: `1.5.1` is `isLatest` (matches `server.json`).
+- Smithery: the web page is gone — `https://smithery.ai/servers/rooquiz/rooquiz-mcp` now 308-redirects to `www.smithery.ai` and answers **404**, while other servers' pages in the same URL shape answer 200. The registry API (`registry.smithery.ai/servers/rooquiz/rooquiz-mcp`) still returns the entry, but its description still advertises **question banks**, which were removed from the product in 2026-11. Needs a human: sign in to Smithery, check whether the listing was unpublished, and refresh the description.
+- PulseMCP: still not listed (search for `rooquiz` returns 0 servers). Submit manually at https://www.pulsemcp.com/submit.
+- mcp.so: still not listed (both URL shapes 404). Submission copy below.
+
+
 | Channel | Type | Status | Next step |
 | --- | --- | --- | --- |
 | Official MCP Registry | Metadata source | ✅ active as `com.rooquiz/rooquiz-mcp`. First published 2026-08-20 (v1.0.0); **v1.1.0 published 2026-09-22** and is now `isLatest`. The registry keeps both versions; 1.0.0 stays `active` with `isLatest: false` | Re-publish on every version change — see `PUBLISHING.md` §Releasing. Note the registry had sat at 1.0.0 for three weeks while `server.json` already said 1.1.0, so the bump is easy to forget |
