@@ -1825,7 +1825,7 @@
     {
       "name": "delete_form",
       "title": "Delete form",
-      "description": "Move a form into the trash (soft delete) in the current team. The form is hidden from list_forms but kept recoverable for 5 days (then auto-purged); use restore_form to bring it back. Any member of the team can do this. Submission records are kept until permanent purge.",
+      "description": "Move a form into the trash (soft delete) in the current team. The form is hidden from list_forms but kept recoverable for 90 days (then auto-purged); use restore_form to bring it back. Any member of the team can do this. Submission records are kept until permanent purge.",
       "inputSchema": {
         "type": "object",
         "properties": {
