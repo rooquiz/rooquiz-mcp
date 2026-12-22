@@ -7,6 +7,16 @@ on its own schedule — see `scripts/snapshot-tools.mjs`.
 
 ## Unreleased
 
+### Fixed
+
+- **A request always gets an answer.** An empty upstream body, or JSON that is not a JSON-RPC
+  response, now becomes an error for that request instead of leaving the client waiting.
+- **A bare `403` no longer latches preview mode.** Only a `401` or the server's own `-32001`
+  means the token was refused. A `403` from a WAF or proxy is reported once and the next
+  message goes upstream again, where it used to take a restart to recover.
+- A JSON line that is not an object, such as `null`, gets an `Invalid Request` error instead
+  of crashing the bridge.
+
 ### Changed
 
 - **No snapshot change.** rooquiz-payload `main` (`30f64ce7`) serves the same 42 tools with

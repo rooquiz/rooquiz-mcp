@@ -51,6 +51,7 @@ const PREVIEW_SECURITY_SCHEMES = [{ type: 'noauth' }]
 
 // JSON-RPC 2.0 error codes we synthesize locally (the server owns the rest).
 const ERR_PARSE = -32700
+const ERR_INVALID_REQUEST = -32600
 const ERR_INTERNAL = -32603
 // What the hosted server answers with when the bearer token is missing, wrong, or revoked.
 const ERR_UNAUTHORIZED = -32001
@@ -485,9 +486,25 @@ function reconcileId(message, body) {
   return body
 }
 
-/** The upstream turned the message away because the token is missing, wrong, or revoked. */
+/**
+ * The upstream turned the message away because the token is missing, wrong, or revoked.
+ *
+ * A bare 403 does not count: the server marks its own refusals with ERR_UNAUTHORIZED, so a
+ * 403 without it comes from something in between (a WAF challenge, a proxy) and says nothing
+ * about the token. Latching on it would strand a working token in preview mode until restart.
+ */
 function isAuthFailure(status, body) {
-  return status === 401 || status === 403 || body?.error?.code === ERR_UNAUTHORIZED
+  return status === 401 || body?.error?.code === ERR_UNAUTHORIZED
+}
+
+/** Whether the body is something a client can match to its request and act on. */
+function isJsonRpcResponse(body) {
+  return (
+    Boolean(body) &&
+    typeof body === 'object' &&
+    body.jsonrpc === '2.0' &&
+    ('result' in body || 'error' in body)
+  )
 }
 
 /**
@@ -567,6 +584,11 @@ async function handle(line) {
     send(errorResponse(null, ERR_PARSE, 'Invalid JSON'))
     return
   }
+  // Valid JSON that is not a message at all (`null`, a number): nothing below can read it.
+  if (message === null || typeof message !== 'object') {
+    send(errorResponse(null, ERR_INVALID_REQUEST, 'Invalid Request'))
+    return
+  }
 
   const isNotification = message.id === undefined || message.id === null
 
@@ -601,9 +623,13 @@ async function handle(line) {
         return
       }
     }
-    if (body) {
-      send(body)
-    }
+    // A request must always get an answer: an empty body, or JSON that is not a JSON-RPC
+    // response, would leave the client waiting on its id until it times out.
+    send(
+      isJsonRpcResponse(body)
+        ? body
+        : errorResponse(message.id, ERR_INTERNAL, `Upstream returned HTTP ${status} without a JSON-RPC response`)
+    )
   } catch (error) {
     if (!isNotification) {
       send(errorResponse(message.id, ERR_INTERNAL, `Request to ${ENDPOINT} failed: ${error.message}`))

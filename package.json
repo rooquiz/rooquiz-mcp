@@ -5,7 +5,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "node --check bin/rooquiz-mcp.mjs"
+    "build": "node --check bin/rooquiz-mcp.mjs",
+    "test": "node --test"
   },
   "bin": {
     "rooquiz-mcp": "bin/rooquiz-mcp.mjs"
