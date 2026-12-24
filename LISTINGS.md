@@ -256,12 +256,12 @@ one of the 15 slugs in `https://lobehub.com/sitemap/mcp-category.xml`.
 Claude Connectors and the ChatGPT Apps Directory share this material. Any missing item means
 rejection. Each line below was re-verified on 2026-08-28.
 
-- [x] **Tool annotations** — all 42 tools carry annotations (48 when this was verified; the four
-  built-in scheduler tools were removed in 1.3.0, and `update_tenant_slug` and
-  `update_examinee` after 1.4.1) (`rooquiz-payload/src/integrations/mcp/annotations.ts`). The
+- [x] **Tool annotations** — all 45 tools carry annotations (48 when this was verified; the four
+  built-in scheduler tools were removed in 1.3.0, `update_tenant_slug` and `update_examinee`
+  after 1.4.1, and the three offer tools were added after 1.5.1) (`rooquiz-payload/src/integrations/mcp/annotations.ts`). The
   file marks `destructiveHint: true` on any tool with a branch that deletes or overwrites
-  content or settings, not by name prefix. As of payload `cf05cab2` that is every `delete_*` tool plus
-  `update_form`, `update_question`, `set_dimension_analysis`, `update_form_translation`,
+  content or settings, not by name prefix. As of payload `f1f70a93` that is every `delete_*` tool plus
+  `update_form`, `update_offer`, `update_question`, `set_dimension_analysis`, `update_form_translation`,
   `update_form_settings`, `invite_member`, `assign_leads` and `set_lead_tags`.
 - [x] **Public privacy policy page** — https://rooquiz.com/privacy. Section 4 carries an
   "AI Assistants and MCP Clients" clause: what is sent (quiz content, responses, leads,

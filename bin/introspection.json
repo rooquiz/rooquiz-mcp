@@ -17,7 +17,7 @@
     {
       "name": "create_form",
       "title": "Create form",
-      "description": "Create a form in the team this token is bound to. Pass the questions array and report configuration in one call instead of following up with per-question calls. In the outcome_quiz scene report.outcomes is REQUIRED at create time (TrueFalse votes via trueOutcomes/falseOutcomes). In the ai_quiz scene nothing is scored: set custom question codes and pass report.aiReport.instructions referencing them as {{code}} in this same call. For a scored_quiz with dimensions, define report.dimensionAnalysis.dimensions with codes and formulas over question codes in this same call; a question may override its score for one dimension via choices[i].dimensionScores (TrueFalse: trueDimensionScores/falseDimensionScores). The returned structuredContent.fields carries each question code — read those first if you need to reference them: a scored_quiz totals its question scores by default, and only needs report.formula (e.g. {{q_a}} * 2 + {{q_b}}) for a custom total; dimensions go in report.dimensionAnalysis via update_form / set_dimension_analysis. Creates the primary language only; add other languages with create_form_translation. Limit: a quiz holds at most 50 questions on every plan (page breaks, statements and carousels do not count). An ai_quiz holds at most 20. Not idempotent: if the call times out it may still have succeeded, so retrying blindly can create a duplicate — check first, then retry only if it is really missing.",
+      "description": "Create a form in the team this token is bound to. Pass the questions array and report configuration in one call instead of following up with per-question calls. In the outcome_quiz scene report.outcomes is REQUIRED at create time (TrueFalse votes via trueOutcomes/falseOutcomes). In the ai_quiz scene nothing is scored: set custom question codes and pass report.aiReport.instructions referencing them as {{code}} in this same call. For a scored_quiz with dimensions, define report.dimensionAnalysis.dimensions with codes and formulas over question codes in this same call; a question may override its score for one dimension via choices[i].dimensionScores (TrueFalse: trueDimensionScores/falseDimensionScores). The returned structuredContent.fields carries each question code — read those first if you need to reference them: a scored_quiz totals its question scores by default, and only needs report.formula (e.g. {{q_a}} * 2 + {{q_b}}) for a custom total; dimensions go in report.dimensionAnalysis via update_form / set_dimension_analysis. Creates the primary language only; add other languages with create_form_translation. Limit: a quiz holds at most 50 questions on every plan (page breaks, statements and carousels do not count). An ai_quiz holds at most 20. The new form starts UNPUBLISHED (isActive=false): its shareUrl returns 404 and collects nothing until it is published with update_form({ isActive: true }). Ask the user before publishing. Not idempotent: if the call times out it may still have succeeded, so retrying blindly can create a duplicate — check first, then retry only if it is really missing.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -449,7 +449,7 @@
           },
           "report": {
             "type": "object",
-            "description": "Report configuration. knowledge_quiz / scored_quiz: overallAnalysis fields are flat at the top level and dimensionAnalysis is nested (strongly recommended for the scored_quiz scene, rejected in the knowledge_quiz scene, which has no dimensions). outcome: only the outcomes key (required at create time) and sectionOrder are allowed. ai_quiz: only aiReport and sectionOrder are allowed.",
+            "description": "Report configuration. knowledge_quiz / scored_quiz: overallAnalysis fields are flat at the top level and dimensionAnalysis is nested (strongly recommended for the scored_quiz scene, rejected in the knowledge_quiz scene, which has no dimensions). outcome: only the outcomes key (required at create time), offerRecommend and sectionOrder are allowed. ai_quiz: only aiReport, outcomes (result tags), offerRecommend and sectionOrder are allowed.",
             "properties": {
               "title": {
                 "type": "string",
@@ -485,7 +485,7 @@
                     "description": {
                       "type": "string",
                       "maxLength": 1000,
-                      "description": "Result-page text shown when the score falls in this level. Write HTML, never Markdown: <strong>bold</strong> not **bold**, <ul><li> not \"- item\", <h2> not \"## heading\"."
+                      "description": "Result-page text shown when the score falls in this level. No variables: {{...}} placeholders are rejected (only summaryTemplate supports {{score}} / {{level}}). Write HTML, never Markdown: <strong>bold</strong> not **bold**, <ul><li> not \"- item\", <h2> not \"## heading\"."
                     },
                     "cta": {
                       "type": "object",
@@ -524,6 +524,21 @@
                         }
                       ],
                       "description": "http(s) link respondents are sent to right after submitting when the score falls in this level, instead of seeing the result page. Only takes effect while redirects are switched on (update_form_settings resultRedirect, Pro). In update_form, omit it to keep the link of the current level with the same label; pass \"\" or null to remove it. Overall levels only."
+                    },
+                    "offers": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Offer ids (from list_offers) recommended when the score falls in this level, at most 6. In update_form, omit it to keep the mapping of the level with the same label; [] or null clears it (the fallback offers are used). Overall levels only."
                     }
                   },
                   "required": [
@@ -639,7 +654,7 @@
                     "description": {
                       "type": "string",
                       "maxLength": 5000,
-                      "description": "Result-page content shown when this outcome wins. Allows description-scope rich text (headings/lists/links/images etc.). Write HTML, never Markdown: <strong>bold</strong> not **bold**, <ul><li> not \"- item\", <h2> not \"## heading\". This field also accepts an inline image: put an <img src=\"...\"> in it, where src is a direct image URL that renders in <img src> (a page URL that merely contains an image does not work). Use finalize_image_upload to host an image yourself, or a direct URL the user supplied. Never invent an image URL — omit the image instead of risking a broken one."
+                      "description": "Result-page content shown when this outcome wins. Allows description-scope rich text (headings/lists/links/images etc.). No variables: {{...}} placeholders are rejected. Write HTML, never Markdown: <strong>bold</strong> not **bold**, <ul><li> not \"- item\", <h2> not \"## heading\". This field also accepts an inline image: put an <img src=\"...\"> in it, where src is a direct image URL that renders in <img src> (a page URL that merely contains an image does not work). Use finalize_image_upload to host an image yourself, or a direct URL the user supplied. Never invent an image URL — omit the image instead of risking a broken one."
                     },
                     "cta": {
                       "type": "object",
@@ -678,6 +693,21 @@
                         }
                       ],
                       "description": "outcome_quiz only: http(s) link respondents are sent to right after submitting when this outcome wins, instead of seeing the result page. Only takes effect while redirects are switched on (update_form_settings resultRedirect, Pro). In update_form, omit it to keep the outcome's current link; pass \"\" or null to remove it. Rejected on ai_quiz result tags."
+                    },
+                    "offers": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Offer ids (from list_offers) recommended when this outcome / AI result tag wins, at most 6. On ai_quiz the AI writes a personal reason for each and shows them with images in the report. In update_form, omit it to keep the current mapping; [] or null clears it (the fallback offers are used)."
                     }
                   },
                   "required": [
@@ -741,12 +771,63 @@
                   "enum": [
                     "dimension",
                     "booking",
-                    "feedback"
+                    "feedback",
+                    "offers"
                   ]
                 },
-                "maxItems": 3,
+                "maxItems": 4,
                 "uniqueItems": true,
-                "description": "Any scene: the order of the movable result-page sections — dimension (dimension breakdown / radar), booking (the Cal.com booking block), feedback (the feedback block). The overall score / outcome always stays on top and the answer review / share area at the bottom. Keys you leave out keep their default relative order after the ones you list; [] restores the default (booking, dimension, feedback)."
+                "description": "Any scene: the order of the movable result-page sections — dimension (dimension breakdown / radar), booking (the Cal.com booking block), feedback (the feedback block), offers (recommended offers; not shown on ai_quiz, where the AI puts them in the report). The overall score / outcome always stays on top and the answer review / share area at the bottom. Keys you leave out keep their default relative order after the ones you list; [] restores the default (booking, dimension, feedback, offers)."
+              },
+              "offerRecommend": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean",
+                        "description": "Show recommended offers on the result page (every scene). Left out: keeps the current value, or turns on when any offer is mapped. knowledge_quiz / scored_quiz / outcome_quiz show them in a \"Recommended for you\" section; on ai_quiz false stops the AI recommending offers and hides the offer cards already in generated reports."
+                      },
+                      "title": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Section title; null uses the default \"Recommended for you\"."
+                      },
+                      "offers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 30,
+                        "description": "Read-only, ignored on input: recomputed on save as the union of defaultOffers and every levels[i].offers / outcomes[i].offers (at most 30 different offers in total)."
+                      },
+                      "defaultOffers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 6,
+                        "description": "Fallback offers (ids from list_offers) recommended when the respondent's result has no offers of its own."
+                      },
+                      "appendParams": {
+                        "type": "boolean",
+                        "description": "Append the result to every offer link: score (left out when scores are hidden), level, outcome, outcome_name, plus the submission's UTM parameters (not hidden fields: the cards also show on shared reports). Parameters already in a link are kept."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Any scene: recommend products, courses or services from the team's offer library on the result page. Create offers with create_offer first; then map them per result with levels[i].offers / outcomes[i].offers and set fallback defaultOffers here. Passing it replaces the whole setting (enabled is kept when left out); null clears it."
               },
               "levelOrder": {
                 "anyOf": [
@@ -927,6 +1008,10 @@
             },
             "description": "Outcome types (outcome_quiz scene only)"
           },
+          "isActive": {
+            "type": "boolean",
+            "description": "Whether the form is live; false right after creation — shareUrl returns 404 until it is published"
+          },
           "url": {
             "type": "string",
             "description": "Admin edit URL"
@@ -1040,6 +1125,13 @@
               "null"
             ],
             "description": "Whether the form is open for submissions"
+          },
+          "publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO datetime the form was first published; null = never published"
           },
           "publicToken": {
             "type": [
@@ -1221,6 +1313,13 @@
                   ],
                   "description": "Whether the form is open for submissions"
                 },
+                "publishedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "ISO datetime the form was first published; null = never published"
+                },
                 "createdAt": {
                   "type": [
                     "string",
@@ -1290,7 +1389,7 @@
           },
           "isActive": {
             "type": "boolean",
-            "description": "Whether to enable response collection"
+            "description": "Publish / reopen (true) or close (false) the form. New forms start unpublished; while false the share link returns 404 and no responses are collected. A team can keep only a limited number of forms published at once: when that is full, publishing fails until another form is closed (the error states the limit)."
           },
           "flagImg": {
             "type": "string",
@@ -1379,7 +1478,7 @@
                     "description": {
                       "type": "string",
                       "maxLength": 1000,
-                      "description": "Result-page text shown when the score falls in this level. Write HTML, never Markdown: <strong>bold</strong> not **bold**, <ul><li> not \"- item\", <h2> not \"## heading\"."
+                      "description": "Result-page text shown when the score falls in this level. No variables: {{...}} placeholders are rejected (only summaryTemplate supports {{score}} / {{level}}). Write HTML, never Markdown: <strong>bold</strong> not **bold**, <ul><li> not \"- item\", <h2> not \"## heading\"."
                     },
                     "cta": {
                       "type": "object",
@@ -1418,6 +1517,21 @@
                         }
                       ],
                       "description": "http(s) link respondents are sent to right after submitting when the score falls in this level, instead of seeing the result page. Only takes effect while redirects are switched on (update_form_settings resultRedirect, Pro). In update_form, omit it to keep the link of the current level with the same label; pass \"\" or null to remove it. Overall levels only."
+                    },
+                    "offers": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Offer ids (from list_offers) recommended when the score falls in this level, at most 6. In update_form, omit it to keep the mapping of the level with the same label; [] or null clears it (the fallback offers are used). Overall levels only."
                     }
                   },
                   "required": [
@@ -1533,7 +1647,7 @@
                     "description": {
                       "type": "string",
                       "maxLength": 5000,
-                      "description": "Result-page content shown when this outcome wins. Allows description-scope rich text (headings/lists/links/images etc.). Write HTML, never Markdown: <strong>bold</strong> not **bold**, <ul><li> not \"- item\", <h2> not \"## heading\". This field also accepts an inline image: put an <img src=\"...\"> in it, where src is a direct image URL that renders in <img src> (a page URL that merely contains an image does not work). Use finalize_image_upload to host an image yourself, or a direct URL the user supplied. Never invent an image URL — omit the image instead of risking a broken one."
+                      "description": "Result-page content shown when this outcome wins. Allows description-scope rich text (headings/lists/links/images etc.). No variables: {{...}} placeholders are rejected. Write HTML, never Markdown: <strong>bold</strong> not **bold**, <ul><li> not \"- item\", <h2> not \"## heading\". This field also accepts an inline image: put an <img src=\"...\"> in it, where src is a direct image URL that renders in <img src> (a page URL that merely contains an image does not work). Use finalize_image_upload to host an image yourself, or a direct URL the user supplied. Never invent an image URL — omit the image instead of risking a broken one."
                     },
                     "cta": {
                       "type": "object",
@@ -1572,6 +1686,21 @@
                         }
                       ],
                       "description": "outcome_quiz only: http(s) link respondents are sent to right after submitting when this outcome wins, instead of seeing the result page. Only takes effect while redirects are switched on (update_form_settings resultRedirect, Pro). In update_form, omit it to keep the outcome's current link; pass \"\" or null to remove it. Rejected on ai_quiz result tags."
+                    },
+                    "offers": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Offer ids (from list_offers) recommended when this outcome / AI result tag wins, at most 6. On ai_quiz the AI writes a personal reason for each and shows them with images in the report. In update_form, omit it to keep the current mapping; [] or null clears it (the fallback offers are used)."
                     }
                   },
                   "required": [
@@ -1635,12 +1764,63 @@
                   "enum": [
                     "dimension",
                     "booking",
-                    "feedback"
+                    "feedback",
+                    "offers"
                   ]
                 },
-                "maxItems": 3,
+                "maxItems": 4,
                 "uniqueItems": true,
-                "description": "Any scene: the order of the movable result-page sections — dimension (dimension breakdown / radar), booking (the Cal.com booking block), feedback (the feedback block). The overall score / outcome always stays on top and the answer review / share area at the bottom. Keys you leave out keep their default relative order after the ones you list; [] restores the default (booking, dimension, feedback)."
+                "description": "Any scene: the order of the movable result-page sections — dimension (dimension breakdown / radar), booking (the Cal.com booking block), feedback (the feedback block), offers (recommended offers; not shown on ai_quiz, where the AI puts them in the report). The overall score / outcome always stays on top and the answer review / share area at the bottom. Keys you leave out keep their default relative order after the ones you list; [] restores the default (booking, dimension, feedback, offers)."
+              },
+              "offerRecommend": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean",
+                        "description": "Show recommended offers on the result page (every scene). Left out: keeps the current value, or turns on when any offer is mapped. knowledge_quiz / scored_quiz / outcome_quiz show them in a \"Recommended for you\" section; on ai_quiz false stops the AI recommending offers and hides the offer cards already in generated reports."
+                      },
+                      "title": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Section title; null uses the default \"Recommended for you\"."
+                      },
+                      "offers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 30,
+                        "description": "Read-only, ignored on input: recomputed on save as the union of defaultOffers and every levels[i].offers / outcomes[i].offers (at most 30 different offers in total)."
+                      },
+                      "defaultOffers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 6,
+                        "description": "Fallback offers (ids from list_offers) recommended when the respondent's result has no offers of its own."
+                      },
+                      "appendParams": {
+                        "type": "boolean",
+                        "description": "Append the result to every offer link: score (left out when scores are hidden), level, outcome, outcome_name, plus the submission's UTM parameters (not hidden fields: the cards also show on shared reports). Parameters already in a link are kept."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Any scene: recommend products, courses or services from the team's offer library on the result page. Create offers with create_offer first; then map them per result with levels[i].offers / outcomes[i].offers and set fallback defaultOffers here. Passing it replaces the whole setting (enabled is kept when left out); null clears it."
               },
               "levelOrder": {
                 "anyOf": [
@@ -1880,7 +2060,7 @@
     {
       "name": "restore_form",
       "title": "Restore form",
-      "description": "Restore a form from the trash in the current team (undo delete_form). Any member of the team can restore; errors if the form is not in the trash.",
+      "description": "Restore a form from the trash in the current team (undo delete_form). Any member of the team can restore; errors if the form is not in the trash. A form that was published comes back unpublished when the team already has its maximum number of published forms — the returned message says so.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1935,7 +2115,7 @@
     {
       "name": "duplicate_form",
       "title": "Duplicate form",
-      "description": "Duplicate a form in the current team: clones its structure, scoring, report, visual settings and all language translations into a brand-new form owned by you (with fresh share links). Does NOT copy submission records, sharing, integrations, or ban state. Useful for cloning a proven quiz and tweaking it. Not idempotent: if the call times out it may still have succeeded, so retrying blindly can create a duplicate — check first, then retry only if it is really missing.",
+      "description": "Duplicate a form in the current team: clones its structure, scoring, report, visual settings and all language translations into a brand-new form owned by you (with fresh share links). Does NOT copy submission records, sharing, integrations, or ban state. Useful for cloning a proven quiz and tweaking it. The new form starts UNPUBLISHED (isActive=false): its shareUrl returns 404 and collects nothing until it is published with update_form({ isActive: true }). Ask the user before publishing. Not idempotent: if the call times out it may still have succeeded, so retrying blindly can create a duplicate — check first, then retry only if it is really missing.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1989,6 +2169,10 @@
               "type": "string"
             },
             "description": "Languages copied along with the structure"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Whether the form is live; false right after creation — shareUrl returns 404 until it is published"
           },
           "url": {
             "type": "string",
@@ -2231,7 +2415,7 @@
     {
       "name": "create_form_from_template",
       "title": "Create form from template",
-      "description": "Create a new form in the current team from a public template (find template ids with list_templates). Clones the template structure, scoring/report configuration, visual settings, and all language versions in one call. Links set by the template author are not copied: redirect-after-submit is dropped and result-page CTA buttons keep their text but come over switched off with no URL — tell the user to add their own link and turn them back on. Pass title to override the template title. After creation you can adjust it with update_form / update_question etc. This is the fastest way to build a quiz when a suitable template exists — prefer it over building from scratch with create_form. Not idempotent: if the call times out it may still have succeeded, so retrying blindly can create a duplicate — check first, then retry only if it is really missing.",
+      "description": "Create a new form in the current team from a public template (find template ids with list_templates). Clones the template structure, scoring/report configuration and visual settings as a single-language form: the template primary language by default, or one of its translationLanguages (from list_templates) when language is passed. Other language versions are not copied unless listed in extraLanguages (each must be the template primary language or one of its translationLanguages); copied translations do not follow later edits to the primary language, so only ask for them when the user wants the form in several languages. You can also add translations later with create_form_translation. Links set by the template author are not copied: redirect-after-submit is dropped and result-page CTA buttons keep their text but come over switched off with no URL — tell the user to add their own link and turn them back on. Pass title to override the template title. After creation you can adjust it with update_form / update_question etc. This is the fastest way to build a quiz when a suitable template exists — prefer it over building from scratch with create_form. The new form starts UNPUBLISHED (isActive=false): its shareUrl returns 404 and collects nothing until it is published with update_form({ isActive: true }). Ask the user before publishing. Not idempotent: if the call times out it may still have succeeded, so retrying blindly can create a duplicate — check first, then retry only if it is really missing.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -2244,6 +2428,40 @@
             "minLength": 1,
             "maxLength": 200,
             "description": "Optional new form title; defaults to the template title"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en_US",
+              "de_DE",
+              "es",
+              "pt_BR",
+              "fr",
+              "zh_CN",
+              "zh_TW",
+              "ja_JP",
+              "ko_KR"
+            ],
+            "description": "Optional language to build the form in. Must be the template primary language or one of its translationLanguages; otherwise the template primary language is used"
+          },
+          "extraLanguages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "en_US",
+                "de_DE",
+                "es",
+                "pt_BR",
+                "fr",
+                "zh_CN",
+                "zh_TW",
+                "ja_JP",
+                "ko_KR"
+              ]
+            },
+            "uniqueItems": true,
+            "description": "Optional other languages to copy as translations of the new form (template primary language or its translationLanguages). Omit to create a single-language form. The primary language and languages the template does not have are ignored"
           }
         },
         "required": [
@@ -2288,7 +2506,11 @@
             "items": {
               "type": "string"
             },
-            "description": "Languages cloned along with the structure"
+            "description": "Languages copied as translations (from extraLanguages)"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Whether the form is live; false right after creation — shareUrl returns 404 until it is published"
           },
           "url": {
             "type": "string",
@@ -5133,7 +5355,7 @@
     {
       "name": "get_form_stats",
       "title": "Get form stats",
-      "description": "Read submission statistics for a form in the current team: KPI overview (total / today / last 7 / last 30, unique examinees, anonymous, report status counts, average score, latest submission), daily submission trend, channels (by utm_source), UTM combos, login types (anonymous vs registered), device breakdown, and per-question answer distributions. `days` only sets the length of the daily trend; every other block counts all submissions ever made. Answer distributions cover only the first 10 SingleCheck / DropDown / Rate / TrueFalse questions in form order (other types, MultiCheck included, are not counted); each bucket carries the choice label next to its stored value. Use this to gauge how a quiz is performing and to suggest improvements.",
+      "description": "Read submission statistics for a form in the current team: KPI overview (total / today / last 7 / last 30, unique examinees, anonymous, report status counts, average score, latest submission), daily submission trend, channels (by utm_source), UTM combos, login types (anonymous vs registered), device breakdown, and per-question answer distributions. `days` sets the window for the daily trend, channels, UTM combos, login types, device breakdown and the `range` block (submissions, anonymous, report status and average score within the window); the KPI overview (total, unique examinees, anonymous, report status, average score) and answer distributions count all submissions ever made, and today / last 7 / last 30 are fixed windows. Answer distributions cover only the first 10 SingleCheck / DropDown / Rate / TrueFalse questions in form order (other types, MultiCheck included, are not counted); each bucket carries the choice label next to its stored value. Use this to gauge how a quiz is performing and to suggest improvements.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -5143,7 +5365,7 @@
           },
           "days": {
             "type": "number",
-            "description": "Length of the daily trend in days, default 30, max 180. Does not filter the other blocks.",
+            "description": "Window in days for the trend, channels, UTM combos, login types, devices and the range block, default 30, max 180. Does not filter the KPI overview or answer distributions.",
             "minimum": 1,
             "maximum": 180,
             "default": 30
@@ -5210,7 +5432,7 @@
               "properties": {
                 "source": {
                   "type": "string",
-                  "description": "utm_source, or __direct__ when absent"
+                  "description": "utm_source, __direct__ when absent, or __other__ for the long tail of combinations folded together beyond the top 50 per day"
                 },
                 "medium": {
                   "type": [
@@ -5374,7 +5596,32 @@
           },
           "overall": {
             "type": "object",
-            "description": "Stage counts: { viewed, started, submitted, leadCaptured, reportViewed, ctaClicked, shared }; leadCaptured counts submissions bound to a respondent account (from records), the rest come from session telemetry"
+            "description": "Stage counts: { viewed, started, submitted, leadCaptured, reportViewed, ctaClicked, offerClicked, shared }; leadCaptured counts submissions bound to a respondent account (from records), the rest come from session telemetry; offerClicked (sessions that clicked any recommended offer) sits beside ctaClicked, outside the linear funnel"
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Offer id"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Offer name; null when the offer was deleted"
+                },
+                "recommended": {
+                  "type": "number",
+                  "description": "Submissions whose report recommended this offer"
+                },
+                "clicked": {
+                  "type": "number",
+                  "description": "Sessions that clicked this offer"
+                }
+              }
+            },
+            "description": "Per-offer recommendations and clicks, most recommended first"
           },
           "channels": {
             "type": "array",
@@ -5383,7 +5630,7 @@
               "properties": {
                 "label": {
                   "type": "string",
-                  "description": "utm_source, or __direct__ when absent"
+                  "description": "utm_source, __direct__ when absent, or __other__ for the long tail of combinations folded together beyond the top 50 per day"
                 },
                 "embedded": {
                   "type": "boolean",
@@ -5412,7 +5659,7 @@
               "properties": {
                 "source": {
                   "type": "string",
-                  "description": "utm_source, or __direct__ when absent"
+                  "description": "utm_source, __direct__ when absent, or __other__ for the long tail of combinations folded together beyond the top 50 per day"
                 },
                 "medium": {
                   "type": [
@@ -5980,7 +6227,7 @@
     {
       "name": "invite_member",
       "title": "Invite member",
-      "description": "Invite someone to the active team (tenant) by email. The pending membership is created immediately and an invitation email with a join link is queued for delivery; the link and its token are never returned in the tool result. Only the team owner or an admin can invite; the call is rejected for other roles. role defaults to \"member\" and may be \"admin\". Members can create and edit every form, response, respondent and lead of the team; admins also manage members and team settings. You cannot invite someone as the owner. Fails if the email is already a member or already has a pending invite, or if the team has hit its member limit. Operates on the team this token currently targets — use list_my_tenants / switch_active_tenant to change teams first.",
+      "description": "Invite someone to the active team (tenant) by email. The pending membership is created immediately and an invitation email with a join link is queued for delivery; the link and its token are never returned in the tool result. Only the team owner or an admin can invite; the call is rejected for other roles. The person always joins as a member, who can create and edit every form, response, respondent and lead of the team. Admins cannot be invited through this tool: the team owner or an admin does that in RooQuiz under Settings → Members. Fails if the email is already a member or already has a pending invite, or if the team has hit its member limit. Operates on the team this token currently targets — use list_my_tenants / switch_active_tenant to change teams first.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -5992,10 +6239,9 @@
           },
           "role": {
             "type": "string",
-            "description": "Role to grant. Defaults to \"member\"; \"admin\" also manages members and team settings. Cannot be \"owner\".",
+            "description": "Role to grant. Only \"member\" is accepted, which is also the default.",
             "enum": [
-              "member",
-              "admin"
+              "member"
             ]
           }
         },
@@ -6600,6 +6846,537 @@
       }
     },
     {
+      "name": "list_offers",
+      "title": "List offers",
+      "description": "List the current team's offer library: the products, courses or services a quiz can recommend on its result page. Use the returned ids in update_form levels[i].offers / outcomes[i].offers (per-result mapping) and report.offerRecommend.defaultOffers (fallback).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Optional: only offers whose name contains this text"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "offers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Offer id — use it in levels[i].offers / outcomes[i].offers or report.offerRecommend.defaultOffers"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Offer name"
+                },
+                "imageId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Media id of the card image"
+                },
+                "imageUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Public URL of the card image"
+                },
+                "galleryIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Media ids of the extra images after the cover, in order"
+                },
+                "galleryUrls": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Public URLs of the extra images after the cover, in order"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Card description"
+                },
+                "link": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Button link (http/https)"
+                },
+                "price": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Free-text price"
+                },
+                "buttonText": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Button label"
+                },
+                "badge": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Badge on the image"
+                }
+              }
+            },
+            "description": "The team's offers, newest first"
+          },
+          "totalDocs": {
+            "type": "number",
+            "description": "Total number of offers in the library"
+          }
+        }
+      },
+      "annotations": {
+        "title": "List offers",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "mcp"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "mcp"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "create_offer",
+      "title": "Create offer",
+      "description": "Add a product, course or service to the current team's offer library (Free plan: up to 3 offers; Pro: up to 500), so quizzes can recommend it on the result page (an image is optional: upload it with prepare_image_upload + finalize_image_upload first, or leave it out and the card shows a default placeholder). Then map it to a quiz's results with update_form (levels[i].offers / outcomes[i].offers, or report.offerRecommend.defaultOffers).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Offer name shown on the card"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional media id of the cover image: upload with prepare_image_upload + finalize_image_upload first. Without one the card shows a default placeholder image. In update_offer, omit it to keep the current image; null removes it."
+          },
+          "gallery": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "description": "Optional extra images after the cover (media ids, in order, at most 2); result-page cards let respondents swipe through them. In update_offer, omit it to keep the current ones; [] removes them."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short description shown on the card. In ai_quiz reports the AI also reads it to explain why the offer fits."
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "http(s) link of the card button (product, booking or sign-up page); opens in a new tab. Without it the card has no button."
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Free-text price, e.g. \"$49\" or \"$299 / 12 lessons\""
+          },
+          "buttonText": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Button label, e.g. \"Shop now\"; defaults to \"Learn more\""
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short badge on the image, e.g. \"Bestseller\""
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Offer id — use it in levels[i].offers / outcomes[i].offers or report.offerRecommend.defaultOffers"
+          },
+          "name": {
+            "type": "string",
+            "description": "Offer name"
+          },
+          "imageId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Media id of the card image"
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Public URL of the card image"
+          },
+          "galleryIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Media ids of the extra images after the cover, in order"
+          },
+          "galleryUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Public URLs of the extra images after the cover, in order"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Card description"
+          },
+          "link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Button link (http/https)"
+          },
+          "price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free-text price"
+          },
+          "buttonText": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Button label"
+          },
+          "badge": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Badge on the image"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Create offer",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "mcp"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "mcp"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "update_offer",
+      "title": "Update offer",
+      "description": "Edit an offer in the current team's library. Omitted fields are kept; pass null to clear an optional one. Changes show on every quiz that recommends it, including past reports.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "description": "The offer id (from list_offers)"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Offer name shown on the card"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional media id of the cover image: upload with prepare_image_upload + finalize_image_upload first. Without one the card shows a default placeholder image. In update_offer, omit it to keep the current image; null removes it."
+          },
+          "gallery": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "description": "Optional extra images after the cover (media ids, in order, at most 2); result-page cards let respondents swipe through them. In update_offer, omit it to keep the current ones; [] removes them."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short description shown on the card. In ai_quiz reports the AI also reads it to explain why the offer fits."
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "http(s) link of the card button (product, booking or sign-up page); opens in a new tab. Without it the card has no button."
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Free-text price, e.g. \"$49\" or \"$299 / 12 lessons\""
+          },
+          "buttonText": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Button label, e.g. \"Shop now\"; defaults to \"Learn more\""
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Short badge on the image, e.g. \"Bestseller\""
+          }
+        },
+        "required": [
+          "offerId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Offer id — use it in levels[i].offers / outcomes[i].offers or report.offerRecommend.defaultOffers"
+          },
+          "name": {
+            "type": "string",
+            "description": "Offer name"
+          },
+          "imageId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Media id of the card image"
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Public URL of the card image"
+          },
+          "galleryIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Media ids of the extra images after the cover, in order"
+          },
+          "galleryUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Public URLs of the extra images after the cover, in order"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Card description"
+          },
+          "link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Button link (http/https)"
+          },
+          "price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free-text price"
+          },
+          "buttonText": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Button label"
+          },
+          "badge": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Badge on the image"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Update offer",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": true
+      },
+      "securitySchemes": [
+        {
+          "type": "oauth2",
+          "scopes": [
+            "mcp"
+          ]
+        }
+      ],
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "oauth2",
+            "scopes": [
+              "mcp"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "assign_leads",
       "title": "Assign leads",
       "description": "Assign one or more leads of the current team to a member, or clear the assignee. Pass every lead id in a single call (up to 50) — do not loop one call per lead. The assignee must be an active member (see list_lead_settings.assignableMembers); pass \"me\" for yourself, or omit / null to unassign. Each actual change is recorded on the lead's timeline. When assigning, the assignee gets one aggregated in-app notification and, if enabled in their notification preferences, one email for the whole batch; assigning the same owner again does not notify them again.",
@@ -6973,7 +7750,7 @@
           },
           "delivery": {
             "type": "object",
-            "description": "Delivery state: { isActive, submissionAccess, reportGateRequireCode, timeLimit, sharing, answerSheet, crowdCompare, instantFeedback, hideScores, booking, feedback, allowPdfDownload, resultRedirect, defaultCta, hiddenFields, searchIndexable }"
+            "description": "Delivery state: { isActive, publishedAt (null = never published), submissionAccess, reportGateRequireCode, timeLimit, sharing, answerSheet, crowdCompare, instantFeedback, hideScores, booking, feedback, allowPdfDownload, resultRedirect, defaultCta, hiddenFields, searchIndexable }"
           }
         }
       },
@@ -7335,7 +8112,7 @@
           },
           "delivery": {
             "type": "object",
-            "description": "Delivery state: { isActive, submissionAccess, reportGateRequireCode, timeLimit, sharing, answerSheet, crowdCompare, instantFeedback, hideScores, booking, feedback, allowPdfDownload, resultRedirect, defaultCta, hiddenFields, searchIndexable }"
+            "description": "Delivery state: { isActive, publishedAt (null = never published), submissionAccess, reportGateRequireCode, timeLimit, sharing, answerSheet, crowdCompare, instantFeedback, hideScores, booking, feedback, allowPdfDownload, resultRedirect, defaultCta, hiddenFields, searchIndexable }"
           }
         }
       },

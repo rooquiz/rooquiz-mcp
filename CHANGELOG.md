@@ -19,9 +19,18 @@ on its own schedule — see `scripts/snapshot-tools.mjs`.
 
 ### Changed
 
-- **No snapshot change.** rooquiz-payload `main` (`30f64ce7`) serves the same 42 tools with
-  the same schemas and instructions as `c0b954f3`, and rooquiz-skills has nothing new since
-  `a5d8548`. These change tool behavior only:
+- **Tool snapshots refreshed against rooquiz-payload `f1f70a93`, now 45 tools.**
+  - New: `list_offers`, `create_offer` and `update_offer` manage the team's offer library.
+    `create_form` and `update_form` take `offers` on levels and outcomes, plus
+    `report.offerRecommend` for the fallback; `get_form_funnel` reports clicks per offer.
+  - `create_form`, `duplicate_form` and `create_form_from_template` return an unpublished form.
+    Its share link answers 404 until `update_form({ isActive: true })`.
+  - `create_form_from_template` builds a single language. Pass `language` to pick it and
+    `extraLanguages` to copy more.
+  - `invite_member` only accepts the `member` role.
+  - `get_form_stats` applies `days` to channels, UTM combos, login types, devices and the new
+    `range` block, not just the trend.
+- **Behavior-only changes in rooquiz-payload**, with no schema change:
   - Every tool request is pinned to the team the token is bound to; a team id sent by the
     client is ignored.
   - `update_form`, `duplicate_form`, `update_form_settings`, `delete_form`, `restore_form`,
