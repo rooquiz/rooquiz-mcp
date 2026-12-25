@@ -122,6 +122,7 @@ pages, and analyze funnel conversion from any MCP client.
 - **Quizzes** — knowledge quizzes, scored quizzes, outcome ("which X are you") quizzes, and AI
   quizzes whose report an AI writes for each respondent; edit questions, scoring formulas, and dimension analysis; start from templates
 - **Translations** — one source form, mirrored translations in any language
+- **Offers** — manage the products, courses, and services a quiz recommends on its results page
 - **Leads** — list, tag, assign, and comment on leads captured from quiz results pages
 - **Respondents & records** — respondents, submissions, stats, and funnel analytics
 - **Bookings** — list the calls respondents booked through Cal.com from quiz results pages

@@ -19,10 +19,16 @@ on its own schedule — see `scripts/snapshot-tools.mjs`.
 
 ### Changed
 
-- **Tool snapshots refreshed against rooquiz-payload `f1f70a93`, now 45 tools.**
+- **Tool snapshots refreshed against rooquiz-payload `66d669d6`, now 45 tools.**
   - New: `list_offers`, `create_offer` and `update_offer` manage the team's offer library.
     `create_form` and `update_form` take `offers` on levels and outcomes, plus
     `report.offerRecommend` for the fallback; `get_form_funnel` reports clicks per offer.
+  - Result-page buttons take a `type`: `link` (default) or `share`, which lets respondents send
+    their own result to a friend. It applies to `cta` on levels and outcomes and to `defaultCta`;
+    `url` is only required for links.
+  - `create_form`, `update_form` and `set_dimension_analysis` take `showLowestDimension` and
+    `lowestDimensionLabel` to name the lowest-scoring dimension on the result page.
+    `update_form_translation` translates that label.
   - `create_form`, `duplicate_form` and `create_form_from_template` return an unpublished form.
     Its share link answers 404 until `update_form({ isActive: true })`.
   - `create_form_from_template` builds a single language. Pass `language` to pick it and
